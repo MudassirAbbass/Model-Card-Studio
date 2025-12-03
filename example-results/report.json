@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Example sorting classifier",
+    "version": "0.1",
+    "owner": "Demo team",
+    "intended_use": "Demonstrate binary sorting metrics on fictional records.",
+    "out_of_scope": "Production sorting and decisions about people.",
+    "dataset": "Invented binary outcomes in predictions.csv",
+    "split": "Illustrative holdout, 8 rows",
+    "conditions": "Fixed synthetic labels, threshold 0.5, no model trained",
+    "limitations": [
+      "Eight observations are too few to assess generalization.",
+      "Groups A and B are arbitrary."
+    ],
+    "license": "Synthetic example only"
+  },
+  "threshold": 0.5,
+  "metrics": {
+    "Overall": {
+      "n": 8,
+      "tp": 3,
+      "fp": 1,
+      "tn": 3,
+      "fn": 1,
+      "accuracy": 0.75,
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75
+    },
+    "Group A": {
+      "n": 4,
+      "tp": 1,
+      "fp": 0,
+      "tn": 2,
+      "fn": 1,
+      "accuracy": 0.75,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666
+    },
+    "Group B": {
+      "n": 4,
+      "tp": 2,
+      "fp": 1,
+      "tn": 1,
+      "fn": 0,
+      "accuracy": 0.75,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1": 0.8
+    }
+  },
+  "sha256": "65803a845850fce1c109710bd2b40e860df90679382d696a2fa95df570b2dbd6"
+}

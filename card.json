@@ -1,0 +1,15 @@
+{
+  "name": "Example sorting classifier",
+  "version": "0.1",
+  "owner": "Demo team",
+  "intended_use": "Demonstrate binary sorting metrics on fictional records.",
+  "out_of_scope": "Production sorting and decisions about people.",
+  "dataset": "Invented binary outcomes in predictions.csv",
+  "split": "Illustrative holdout, 8 rows",
+  "conditions": "Fixed synthetic labels, threshold 0.5, no model trained",
+  "limitations": [
+    "Eight observations are too few to assess generalization.",
+    "Groups A and B are arbitrary."
+  ],
+  "license": "Synthetic example only"
+}
