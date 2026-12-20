@@ -1,94 +1,80 @@
 # Model Card Studio
 
-Publish a model card with slice metrics, predictions and limitations. The **Model study** tab runs MiniLM L6 · int8 on UCI Sentiment. **Custom workspace** opens the separate original workflow with user-configurable inputs. The model study does not replace the algorithm in the custom workspace.
+Prepare a model card with provenance, intended use, exclusions, limitations and reproducible evaluation results. The proof shows the relationship between the threshold and the metrics attached to the document.
 
-## Start the service
+[MiniLM L6 · int8](study.py) · UCI Sentiment · [Command-line guide](guide/cli.md) · [Run locally](#run-locally)
 
-Use a clean Python 3.12 environment from this folder. Downloads happen during setup. Inference runs locally without contacting an external inference API.
+![Model Card Studio — Card proof](guide/screenshots/card-proof.jpg)
+
+## Publish an evaluation record
+
+Enter an owner and set a threshold. Generate the proof and inspect the overall and source-specific counts under **Evaluation slices**. Download the generated card and holdout scores. **Write a card** opens a field-by-field editor for your own model and CSV predictions.
+
+![Model Card Studio — Evaluation slices](guide/screenshots/evaluation-slices.jpg)
+
+## Write a card
+
+Edit the model description and paste binary predictions. Set the threshold and run. Inspect the subgroup metrics and download the printable HTML, Markdown or CSV.
+
+![Model Card Studio — Write a card](guide/screenshots/write-a-card.jpg)
+
+See the [CLI guide](guide/cli.md) for inputs, commands and optional dependencies.
+
+## Where the numbers come from
+
+The reference example fits a sentiment direction using 28 sentences per source and holds out 12 per source. Predictions use a logistic transformation of the centered MiniLM projection. The sample is small and ordered. Metrics are descriptive, and an authored card still requires human review.
+
+### Included reference run
+
+**Fit** 84 · **Held out** 36 · **Groups** 3
+
+The [reference report](reference.json) opens before the first run. Screenshots show fresh local runs. Measurements can vary between machines.
+
+### Files to keep
+
+Download MODEL_CARD.md or printable MODEL_CARD.html. The files metrics.csv, holdout.csv and evaluation.json preserve the calculations behind the proof. Use the saved-run menu to reopen a result. Download the files you need before deleting a run or signing out.
+
+## Run locally
+
+Use Python 3.12 in a fresh environment. The first setup needs internet access for packages and checksum-verified assets.
 
 ~~~sh
+git clone https://github.com/MudassirAbbass/Model-Card-Studio.git
+cd Model-Card-Studio
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-service.txt
 python fetch_assets.py
-python -m unittest -v
 python server.py
 ~~~
 
-Open http://127.0.0.1:8080 in a browser. Change the decision threshold control and select **Generate card**. Use the history selector to reopen an earlier result, export it or delete the run. Inputs are limited to 1,200 characters in the study and 10 MB total uploads in the service UI. The initial result is a saved run, identified in the interface.
+On Windows, run `Setup.cmd` once and then `Start.cmd`. In PowerShell, the activation command is `.\.venv\Scripts\Activate.ps1`.
 
-## Measured example
+Open [localhost on port 8932](http://127.0.0.1:8932/). The service binds to loopback by default. Set `PORT` to change the port. In VS Code, open [Model-Card-Studio.code-workspace](Model-Card-Studio.code-workspace) and use **Terminal → Run Task** after setup.
 
-Fit 84 · Held out 36 · Groups 3
+## Verification
 
-Download the generated model card for provenance, limitations and split details.
+Run `python -m unittest -v` for the 11 Python tests. To exercise the interface, keep the local server running on its default port. In a second terminal at the repository root, run the following with Node.js and npm installed.
 
-[Reference report](reference.json) · [Implementation](study.py) · [Verification and downloads](fetch_assets.py)
+~~~sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/workflow.cjs
+~~~
 
-Results are illustrative and specific to the selected records and runtime. Rerun on representative data before relying on results. A model or metric change can also change the comparison.
+The browser test runs **Card proof**, opens **Evaluation slices**, submits the example in **Write a card**, downloads an artifact and checks saved results and narrow-screen layout. It removes its test runs on success. Set `CAPTURE=1` to refresh the three screenshot files.
 
-## Sources
+## Code and storage
+
+- [frontend/](frontend/) contains the browser interface. [server.py](server.py) serves it with Flask and Waitress, manages sessions and indexes runs in SQLite.
+- [study.py](study.py) runs MiniLM L6 · int8 on UCI Sentiment. [fetch_assets.py](fetch_assets.py) defines asset URLs and SHA-256 checks.
+- [app.py](app.py) handles inputs for **Write a card**. [main.py](main.py) is the corresponding CLI. Run `python app.py` for that workflow alone.
+- Local assets live in `assets/`. Service files stay under `outputs/service/` unless `DATA_DIR` is set. The browser cookie identifies the session. The service retains up to 50 runs per session and cleans expired runs after seven days. Files are unencrypted. Use non-sensitive data only.
+
+The [Dockerfile](Dockerfile) uses internal port 8080 and `/data`. For private network hosting, configure `WORKSPACE_KEY` with at least 24 random characters, terminate TLS, enable `SECURE_COOKIES=1` and use one process per writable data directory. The shared key is a workspace gate. It does not provide per-user accounts. `PUBLIC_DEMO=1` restricts custom uploads when no key is set.
+
+## Data and model credits
 
 - [Sentiment Labelled Sentences](https://archive.ics.uci.edu/dataset/331/sentiment+labelled+sentences), Kotzias et al., CC BY 4.0. First 40 records each from Amazon, Yelp and IMDb.
 - [Xenova MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2), quantized all-MiniLM-L6-v2 from sentence-transformers. Attention-masked mean pooling, 128-token limit, unit normalization.
 - Model and dataset downloads are pinned by SHA-256. Upstream licences and attribution requirements continue to apply. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-
-## Deployment and data handling
-
-Build with Docker from this directory. For a private deployment, configure a random WORKSPACE_KEY of at least 24 characters through the hosting secret manager, set SECURE_COOKIES=1, terminate TLS at a reverse proxy, and mount a writable DATA_DIR for UID 10001. PORT defaults to 8080. GET /healthz checks SQLite and the presence of the assets. Use one instance and one WSGI process per data directory. No raw credentials should be committed.
-
-The included Render blueprint is for a **public, temporary study preview**. It restricts custom uploads. The preview has no guaranteed persistence. Omit PUBLIC_DEMO and set the workspace key for private runs. Requests use browser-specific random HTTP-only cookies. A shared key is a workspace gate, not individual account management. Losing the cookie loses access to earlier runs. Download artifacts before signing out.
-
-SQLite indexes runs and generated files live under DATA_DIR. Records are stored unencrypted at the application layer. Old runs expire after seven days and cleanup occurs on subsequent visits. The service limits retained runs to 50 per session and 500 total. Only one experiment runs at a time. For a live deployment configure backups, a disk quota, TLS, external rate limits, service monitoring and retention controls. Never submit confidential or identifiable data to the public preview.
-
-## Lightweight desktop mode
-
-The original desktop launcher runs the custom workflow only. Follow the instructions below for that mode and for optional backends.
-
-
-## Open this project
-
-This folder runs independently. Extract it completely. On Windows double-click Start.cmd. If Python packages are missing, use Setup.cmd to create a local virtual environment and install the base dependencies, then reopen Start.cmd. Python 3.11 or 3.12 is recommended. Where the installed Codex runtime is available, the launcher can use it directly. No other project directory is needed.
-
-On any supported desktop, run these commands in this directory using the same Python environment.
-
-~~~sh
-python -m pip install -r requirements.txt
-python app.py
-~~~
-
-The app opens in your browser on a loopback address. If it does not open, use the URL printed in the terminal. Keep the terminal open while working and press Ctrl+C to exit.
-
-## Workflow
-
-Edit the model description and paste binary predictions. Set the threshold and run. Inspect the subgroup metrics and download the printable HTML, Markdown or CSV.
-
-The initial page displays a saved example. Use **Generate model card** for a new result. The browser saves each run under outputs/runs with separate input and result files. Previous runs reopens reports and does not restore input fields. The command line defaults to outputs. Only use trusted files. Uploads and results remain locally in plain text or their original format, including any partially completed run. For upload-enabled projects keep the batch below 10 MB.
-
-## Verification
-
-Run python -m unittest test_app test_project to exercise core functions, the local server, an end-to-end run and downloads. Tests use temporary folders. The base path is tested on Windows with Python 3.12. The supplied examples are for checking the workflow. They do not establish accuracy on a real dataset.
-
-## Command line
-
-Build a Markdown model card and machine-readable report from metadata and binary predictions.
-
-## Quick start
-
-Run in this directory with Python 3.11 or 3.12. A virtual environment is recommended.
-
-~~~sh
-python -m pip install -r requirements.txt
-python main.py
-python -m unittest test_app test_project
-~~~
-
-The default run uses local examples. Results go in `outputs/`. Repeating a command can replace its reports. Use `--out DIRECTORY` to keep runs separate.
-
-## Use your own results
-
-~~~sh
-python main.py --card card.json --predictions predictions.csv --threshold 0.5
-~~~
-
-Replace all example metadata. Keep the limitations array and document training conditions, dataset provenance, test split, intended uses and limitations. Supply one row per holdout observation with actual (0/1), score (probability of class 1), and optional group. The report includes group confusion counts and metrics. Undefined ratios use null. Thresholds should be set before examining the holdout. Group results with few observations are unstable. Review MODEL_CARD.md before sharing.
-
-Open MODEL_CARD.html for a printable, self-contained card. The same run exports Markdown, a metrics CSV and a JSON report with a checksum of the prediction file.
